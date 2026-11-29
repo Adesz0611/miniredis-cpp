@@ -9,6 +9,9 @@ namespace miniredis {
 
 namespace {
 
+// About 100 years. Larger values would overflow the clock arithmetic.
+constexpr long long kMaxExpireSeconds = 100LL * 365 * 24 * 60 * 60;
+
 void requireArgs(const CommandFactory::Args& args, std::size_t expected, const char* name) {
     if (args.size() != expected) {
         throw ParseError(std::string("wrong number of arguments for ") + name);
@@ -21,7 +24,7 @@ std::chrono::seconds parseSeconds(const std::string& text) {
     if (ec != std::errc() || end != text.data() + text.size()) {
         throw ParseError("value is not an integer");
     }
-    if (value <= 0) {
+    if (value <= 0 || value > kMaxExpireSeconds) {
         throw ParseError("invalid expire time");
     }
     return std::chrono::seconds(value);
