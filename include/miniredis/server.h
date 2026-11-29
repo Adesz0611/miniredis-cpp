@@ -31,10 +31,10 @@ private:
     Store& store_;
     const CommandFactory& factory_;
     Broker& broker_;
-    ThreadPool pool_;
     Socket listener_;
     std::thread acceptor_;
     std::atomic<bool> running_{false};
+    ThreadPool pool_;  // last: its tasks read running_, so it must be destroyed first
 };
 
 }  // namespace miniredis

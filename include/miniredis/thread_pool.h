@@ -24,6 +24,7 @@ public:
 
 private:
     void workerLoop();
+    void joinAll();
 
     std::vector<std::thread> workers_;
     std::mutex mutex_;

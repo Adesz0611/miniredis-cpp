@@ -6,12 +6,20 @@ namespace miniredis {
 
 ThreadPool::ThreadPool(std::size_t threads) {
     workers_.reserve(threads);
-    for (std::size_t i = 0; i < threads; ++i) {
-        workers_.emplace_back([this] { workerLoop(); });
+    try {
+        for (std::size_t i = 0; i < threads; ++i) {
+            workers_.emplace_back([this] { workerLoop(); });
+        }
+    } catch (...) {
+        // The destructor does not run for a half-built object.
+        joinAll();
+        throw;
     }
 }
 
-ThreadPool::~ThreadPool() {
+ThreadPool::~ThreadPool() { joinAll(); }
+
+void ThreadPool::joinAll() {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         stopping_ = true;
