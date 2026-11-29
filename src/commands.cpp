@@ -33,6 +33,19 @@ std::string ExpireCommand::execute(Store& store) const {
     return store.expire(key_, ttl_) ? "1" : "0";
 }
 
+TtlCommand::TtlCommand(std::string key) : key_(std::move(key)) {}
+
+std::string TtlCommand::execute(Store& store) const {
+    const auto info = store.ttl(key_);
+    if (!info.exists) {
+        return "-2";
+    }
+    if (!info.remaining) {
+        return "-1";
+    }
+    return std::to_string(std::chrono::ceil<std::chrono::seconds>(*info.remaining).count());
+}
+
 PublishCommand::PublishCommand(Broker& broker, std::string channel, std::string message)
     : broker_(broker), channel_(std::move(channel)), message_(std::move(message)) {}
 

@@ -53,6 +53,10 @@ CommandFactory::CommandFactory() {
         requireArgs(a, 2, "EXPIRE");
         return std::make_unique<ExpireCommand>(a[0], parseSeconds(a[1]));
     });
+    registerCommand("TTL", [](const Args& a) {
+        requireArgs(a, 1, "TTL");
+        return std::make_unique<TtlCommand>(a[0]);
+    });
     registerCommand("DEL", [](const Args& a) {
         requireArgs(a, 1, "DEL");
         return std::make_unique<DelCommand>(a[0]);

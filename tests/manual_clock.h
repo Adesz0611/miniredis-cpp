@@ -5,7 +5,7 @@
 class ManualClock : public miniredis::Clock {
 public:
     TimePoint now() const override { return now_; }
-    void advance(std::chrono::milliseconds d) { now_ += d; }
+    void advance(std::chrono::nanoseconds d) { now_ += d; }
 
 private:
     TimePoint now_{};

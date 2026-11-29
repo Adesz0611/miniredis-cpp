@@ -35,6 +35,14 @@ public:
     /// Makes the key expire after @p ttl. Returns false if the key does not exist.
     bool expire(const std::string& key, std::chrono::milliseconds ttl);
 
+    struct TtlInfo {
+        bool exists = false;
+        std::optional<std::chrono::milliseconds> remaining;  // empty if the key never expires
+    };
+
+    /// Does not count as an access for the eviction policy.
+    TtlInfo ttl(const std::string& key) const;
+
     /// Drops all expired keys and returns how many were removed.
     std::size_t removeExpired();
 

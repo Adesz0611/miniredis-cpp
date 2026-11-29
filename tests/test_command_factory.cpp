@@ -1,5 +1,6 @@
 #include "miniredis/command_factory.h"
 
+#include "manual_clock.h"
 #include <gtest/gtest.h>
 
 using namespace miniredis;
@@ -36,6 +37,19 @@ TEST(CommandFactoryTest, SetNeedsAKeyAndAValue) {
     CommandFactory f;
     EXPECT_THROW(f.create("SET"), ParseError);
     EXPECT_THROW(f.create("SET a"), ParseError);
+}
+
+TEST(CommandFactoryTest, TtlReportsMissingPersistentAndExpiringKeys) {
+    CommandFactory f;
+    ManualClock clock;
+    Store s(clock);
+    EXPECT_EQ(f.create("TTL k")->execute(s), "-2");
+    f.create("SET k v")->execute(s);
+    EXPECT_EQ(f.create("TTL k")->execute(s), "-1");
+    f.create("EXPIRE k 10")->execute(s);
+    clock.advance(std::chrono::milliseconds(2500));
+    EXPECT_EQ(f.create("TTL k")->execute(s), "8");
+    EXPECT_THROW(f.create("TTL"), ParseError);
 }
 
 TEST(CommandFactoryTest, RejectsEmptyLine) {
