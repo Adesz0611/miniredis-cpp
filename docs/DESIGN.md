@@ -19,7 +19,7 @@ Everything above it is wired together in `main.cpp` and in the test fixtures by 
 objects into constructors.
 
 ## Command
-Every protocol command (`SET`, `GET`, `DEL`, `EXPIRE`) is a `Command` object with a single
+Every protocol command (`SET`, `GET`, `DEL`, `EXPIRE`, `TTL`) is a `Command` object with a single
 `execute(Store&)`. The network layer does not know what a command does, it only runs it.
 A switch over command names would put all behaviour in one function that grows with every
 new command.

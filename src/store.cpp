@@ -70,6 +70,20 @@ bool Store::expire(const std::string& key, std::chrono::milliseconds ttl) {
     return true;
 }
 
+Store::TtlInfo Store::ttl(const std::string& key) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = data_.find(key);
+    if (it == data_.end() || isExpired(it->second)) {
+        return {};
+    }
+    TtlInfo info{true, std::nullopt};
+    if (it->second.expiresAt) {
+        info.remaining =
+            std::chrono::ceil<std::chrono::milliseconds>(*it->second.expiresAt - clock_.now());
+    }
+    return info;
+}
+
 std::size_t Store::removeExpired() {
     std::lock_guard<std::mutex> lock(mutex_);
     return removeExpiredLocked();

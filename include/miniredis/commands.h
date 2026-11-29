@@ -48,6 +48,16 @@ private:
     std::chrono::seconds ttl_;
 };
 
+/// Replies with the seconds left (rounded up), -1 if the key never expires, -2 if it is missing.
+class TtlCommand : public Command {
+public:
+    explicit TtlCommand(std::string key);
+    std::string execute(Store& store) const override;
+
+private:
+    std::string key_;
+};
+
 /// Replies with the number of subscribers that received the message.
 class PublishCommand : public Command {
 public:

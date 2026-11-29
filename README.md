@@ -22,6 +22,7 @@ are case-insensitive. The server listens on 127.0.0.1 only.
 | `GET key` | the value, or `(nil)` |
 | `DEL key` | `1` if the key existed, otherwise `0` |
 | `EXPIRE key seconds` | `1` if the key existed, otherwise `0` |
+| `TTL key` | seconds left (rounded up), `-1` without expiry, `-2` if missing |
 | `PUBLISH channel message...` | number of subscribers that received it |
 | `SUBSCRIBE channel...` | `subscribed <channel> <count>` per channel |
 | `UNSUBSCRIBE [channel...]` | `unsubscribed <channel> <count>` per channel (all if none given) |

@@ -147,3 +147,35 @@ TEST(StoreSnapshotTest, IsACopyThatLaterChangesDoNotAffect) {
     ASSERT_EQ(items.size(), 1u);
     EXPECT_EQ(items[0].value, "old");
 }
+
+TEST(StoreTtlTest, MissingKeyDoesNotExist) {
+    Store s;
+    EXPECT_FALSE(s.ttl("k").exists);
+}
+
+TEST(StoreTtlTest, KeyWithoutExpiryHasNoRemainingTime) {
+    Store s;
+    s.set("k", "v");
+    EXPECT_TRUE(s.ttl("k").exists);
+    EXPECT_FALSE(s.ttl("k").remaining.has_value());
+}
+
+TEST(StoreTtlTest, RemainingTimeShrinksUntilTheKeyIsGone) {
+    ManualClock clock;
+    Store s(clock);
+    s.set("k", "v");
+    s.expire("k", std::chrono::seconds(10));
+    clock.advance(std::chrono::seconds(4));
+    EXPECT_EQ(s.ttl("k").remaining, std::chrono::seconds(6));
+    clock.advance(std::chrono::seconds(6));
+    EXPECT_FALSE(s.ttl("k").exists);
+}
+
+TEST(StoreTtlTest, LessThanAMillisecondLeftIsNotReportedAsZero) {
+    ManualClock clock;
+    Store s(clock);
+    s.set("k", "v");
+    s.expire("k", std::chrono::milliseconds(1));
+    clock.advance(std::chrono::microseconds(500));
+    EXPECT_EQ(s.ttl("k").remaining, std::chrono::milliseconds(1));
+}
