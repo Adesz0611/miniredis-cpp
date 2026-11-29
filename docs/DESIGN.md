@@ -48,8 +48,10 @@ and the subscribers know nothing about each other, only the channel name.
 - `Connection` serializes its socket writes with a mutex, because replies come from its own
   thread and messages from publisher threads. `subscribe` holds that mutex across the
   registration and the acknowledgement, so no message can arrive before the `subscribed` line.
-- Known limit: a subscriber that stops reading eventually blocks the publisher, because the
-  socket write is blocking. A bounded per-subscriber queue would fix it.
+- Sending a line may take at most 5 seconds. A client that does not take it by then is
+  disconnected.
+- Known limit: until that timeout the publisher is blocked. A bounded per-subscriber queue
+  would fix it.
 
 ## State
 A connection behaves differently once it has subscribed: only `SUBSCRIBE`, `UNSUBSCRIBE`
@@ -100,6 +102,9 @@ Known limits:
 - TTLs are relative. A recovered `EXPIRE k 60` counts from the moment of recovery, not from
   the original command (Redis logs absolute timestamps). `COMPACT` stores the remaining time,
   rounded up to whole seconds.
+- With `--capacity`, a replayed `EXPIRE` makes the key live again for its TTL. A key that had
+  expired and made room for a new one then still takes a place during the replay, and a
+  different, live key can be evicted.
 - Eviction order is not persisted. `GET` is not logged, so after a restart the LRU/LFU order
   reflects the order of the logged writes, and a store with `--capacity` may keep different
   keys than before.
@@ -117,7 +122,8 @@ destructor. There is no manual `close`/`delete` on an error path.
 - One accept thread, plus one pool thread per open connection. A pool thread that serves a
   connection is busy until the client disconnects, so `--threads` is the client limit.
 - Shutdown uses `poll` with a 100 ms timeout in the accept and read loops and an atomic
-  `running_` flag, so no thread is blocked forever and `stop()` needs no tricks.
+  `running_` flag. Sends have a timeout, so a client that does not read cannot keep the
+  server from stopping.
 - Locks: `Store::mutex_`, `Broker::mutex_`, `Connection::writeMutex_`, `AppendOnlyLog::mutex_`.
   Orders that occur: log -> store (a logged command runs inside the log lock) and
   connection write -> broker (`subscribe`). `Broker::publish` never holds the broker lock while

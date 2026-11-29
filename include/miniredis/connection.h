@@ -49,6 +49,9 @@ private:
     void readLoop(const std::atomic<bool>& running);
     bool handleLine(const std::string& line);
 
+    /// Sends a line; the caller holds writeMutex_. A client that cannot take it is dropped.
+    bool sendLocked(const std::string& line);
+
     /// Sends a final error, then reads and discards what the client still sends. Closing with
     /// unread data would make TCP reset the connection and the client could lose the error.
     void reject(const std::string& message, const std::atomic<bool>& running);

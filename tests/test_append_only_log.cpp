@@ -6,7 +6,9 @@
 #include <signal.h>
 #include <string>
 #include <sys/resource.h>
+#include <sys/stat.h>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 #include "manual_clock.h"
@@ -283,4 +285,22 @@ TEST(AppendOnlyLogTest, HalfWrittenEntryIsRolledBack) {
     log.execute("DEL a", DelCommand("a"), store);
     EXPECT_EQ(AppendOnlyLog::load(dir.file("a.aof")),
               (std::vector<std::string>{"SET a 1", "DEL a"}));
+}
+
+TEST(AppendOnlyLogTest, LoadOfAnUnreadableFileThrows) {
+    if (::geteuid() == 0) {
+        GTEST_SKIP() << "root can read every file";
+    }
+    TempDir dir;
+    const std::string path = dir.file("a.aof");
+    writeFile(path, "SET a 1\n");
+    std::filesystem::permissions(path, std::filesystem::perms::owner_write);
+    EXPECT_THROW(AppendOnlyLog::load(path), std::system_error);
+}
+
+TEST(AppendOnlyLogTest, OpeningAFifoThrowsInsteadOfBlocking) {
+    TempDir dir;
+    const std::string path = dir.file("fifo");
+    ASSERT_EQ(::mkfifo(path.c_str(), 0600), 0);
+    EXPECT_THROW(AppendOnlyLog log(path), std::invalid_argument);
 }

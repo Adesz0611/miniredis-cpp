@@ -48,7 +48,9 @@ miniredis_server [--port N] [--threads N] [--capacity N] [--policy lru|lfu]
 
 `--capacity` limits the number of keys (0 means unlimited). When it is reached, the policy
 picks the key to evict. `--threads` is the number of worker threads and also the maximum
-number of clients served at the same time.
+number of clients served at the same time; further clients wait without a reply until one
+disconnects. A client that does not take a reply within 5 seconds is disconnected.
+`EXPIRE` accepts at most 3153600000 seconds (about 100 years).
 
 ## Persistence
 

@@ -9,6 +9,7 @@ namespace miniredis {
 namespace {
 
 constexpr int kPollIntervalMs = 100;
+constexpr std::chrono::seconds kSendTimeout{5};
 constexpr std::size_t kMaxLineLength = 64 * 1024;
 constexpr std::size_t kMaxDiscardBytes = 1024 * 1024;
 
@@ -81,7 +82,17 @@ void Connection::reject(const std::string& message, const std::atomic<bool>& run
 
 bool Connection::reply(const std::string& line) {
     std::lock_guard<std::mutex> lock(writeMutex_);
-    return socket_.sendAll(line + "\n");
+    return sendLocked(line);
+}
+
+bool Connection::sendLocked(const std::string& line) {
+    if (socket_.sendAll(line + "\n", kSendTimeout)) {
+        return true;
+    }
+    // Part of the line may be out, so the stream cannot be used any more. This also wakes
+    // the read loop and makes later sends fail without waiting.
+    socket_.shutdownBoth();
+    return false;
 }
 
 std::string Connection::execute(const std::string& line) {
@@ -105,7 +116,7 @@ bool Connection::subscribe(const std::string& channel) {
     if (channels_.insert(channel).second) {
         broker_.subscribe(channel, shared_from_this());
     }
-    return socket_.sendAll("subscribed " + channel + " " + std::to_string(channels_.size()) + "\n");
+    return sendLocked("subscribed " + channel + " " + std::to_string(channels_.size()));
 }
 
 bool Connection::unsubscribe(const std::string& channel) {
@@ -113,8 +124,7 @@ bool Connection::unsubscribe(const std::string& channel) {
     if (channels_.erase(channel) > 0) {
         broker_.unsubscribe(channel, *this);
     }
-    return socket_.sendAll("unsubscribed " + channel + " " + std::to_string(channels_.size()) +
-                           "\n");
+    return sendLocked("unsubscribed " + channel + " " + std::to_string(channels_.size()));
 }
 
 std::vector<std::string> Connection::subscribedChannels() const {

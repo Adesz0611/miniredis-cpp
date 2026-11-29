@@ -45,6 +45,12 @@ void Socket::shutdownWrite() {
     }
 }
 
+void Socket::shutdownBoth() {
+    if (fd_ >= 0) {
+        ::shutdown(fd_, SHUT_RDWR);
+    }
+}
+
 void Socket::close() {
     if (fd_ >= 0) {
         ::close(fd_);
@@ -122,16 +128,26 @@ ssize_t Socket::recv(char* buffer, std::size_t length) {
     return n;
 }
 
-bool Socket::sendAll(std::string_view data) {
+bool Socket::sendAll(std::string_view data, std::optional<std::chrono::milliseconds> timeout) {
+    using Clock = std::chrono::steady_clock;
+    const auto deadline = Clock::now() + timeout.value_or(std::chrono::milliseconds(0));
+    const int flags = timeout ? MSG_NOSIGNAL | MSG_DONTWAIT : MSG_NOSIGNAL;
     while (!data.empty()) {
-        ssize_t n = ::send(fd_, data.data(), data.size(), MSG_NOSIGNAL);
-        if (n < 0) {
-            if (errno == EINTR) {
-                continue;
+        ssize_t n = ::send(fd_, data.data(), data.size(), flags);
+        if (n >= 0) {
+            data.remove_prefix(static_cast<std::size_t>(n));
+        } else if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            const auto left = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now());
+            if (left.count() <= 0) {
+                return false;
             }
+            pollfd pfd{fd_, POLLOUT, 0};
+            if (::poll(&pfd, 1, static_cast<int>(left.count())) < 0 && errno != EINTR) {
+                return false;
+            }
+        } else if (errno != EINTR) {
             return false;
         }
-        data.remove_prefix(static_cast<std::size_t>(n));
     }
     return true;
 }

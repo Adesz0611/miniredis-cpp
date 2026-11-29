@@ -125,3 +125,13 @@ TEST(CommandFactoryTest, DecoratorIsNotCalledForInvalidCommands) {
     EXPECT_THROW(f.create("NOPE"), ParseError);
     EXPECT_EQ(calls, 0);
 }
+
+TEST(CommandFactoryTest, RejectsExpireTimesThatWouldOverflow) {
+    CommandFactory f;
+    EXPECT_THROW(f.create("EXPIRE k 10000000000"), ParseError);
+    EXPECT_THROW(f.create("EXPIRE k 9223372036854775807"), ParseError);
+    Store s;
+    f.create("SET k v")->execute(s);
+    f.create("EXPIRE k 3153600000")->execute(s);
+    EXPECT_EQ(f.create("TTL k")->execute(s), "3153600000");
+}
