@@ -123,3 +123,14 @@ TEST(ServerLifecycleTest, StartingTwiceThrows) {
     server.start(0);
     EXPECT_THROW(server.start(0), std::logic_error);
 }
+
+TEST_F(ServerTest, BlankLinesAreIgnored) {
+    TestClient c(port);
+    c.send("   \n\t\n\r\n");
+    EXPECT_EQ(c.command("GET a"), "(nil)");
+}
+
+TEST_F(ServerTest, QuitIsCaseInsensitive) {
+    TestClient c(port);
+    EXPECT_EQ(c.command("  quit "), "OK");
+}

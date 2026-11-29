@@ -1,5 +1,7 @@
 #include "miniredis/connection.h"
 
+#include "miniredis/text.h"
+
 #include <system_error>
 
 namespace miniredis {
@@ -52,10 +54,11 @@ void Connection::readLoop(const std::atomic<bool>& running) {
 }
 
 bool Connection::handleLine(const std::string& line) {
-    if (line.empty()) {
+    const auto words = splitWords(line);
+    if (words.empty()) {
         return true;
     }
-    if (line == "QUIT") {
+    if (words.size() == 1 && toUpper(words.front()) == "QUIT") {
         reply("OK");
         return false;
     }
