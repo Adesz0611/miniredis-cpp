@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <stdexcept>
 #include <system_error>
 #include <unistd.h>
 #include <utility>
@@ -77,6 +78,10 @@ AppendOnlyLog::~AppendOnlyLog() {
 }
 
 void AppendOnlyLog::openFile() {
+    // Opening a FIFO for writing blocks until somebody reads it.
+    if (std::filesystem::is_fifo(path_)) {
+        throw std::invalid_argument(path_ + " is a FIFO, not a log file");
+    }
     fd_ = ::open(path_.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
     if (fd_ < 0) {
         throwErrno("open " + path_);
@@ -93,7 +98,8 @@ std::vector<std::string> AppendOnlyLog::load(const std::string& path) {
     {
         std::ifstream in(path, std::ios::binary);
         if (!in) {
-            return {};
+            // An existing log that cannot be read must not pass for an empty one.
+            throwErrno("open " + path);
         }
         content.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
     }
