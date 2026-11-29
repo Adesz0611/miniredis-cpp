@@ -55,6 +55,15 @@ TEST(SocketTest, ReceiveReturnsZeroAfterPeerCloses) {
     EXPECT_EQ(server->recv(buf, sizeof(buf)), 0);
 }
 
+TEST(SocketTest, SendToAPeerThatDoesNotReadTimesOut) {
+    Socket listener = Socket::listenLoopback(0);
+    Socket client = Socket::connectLoopback(listener.localPort());
+    auto server = listener.acceptFor(1000);
+    ASSERT_TRUE(server.has_value());
+    const std::string data(64 * 1024 * 1024, 'x');
+    EXPECT_FALSE(server->sendAll(data, std::chrono::milliseconds(100)));
+}
+
 TEST(SocketTest, ConnectToClosedPortThrows) {
     std::uint16_t port;
     {

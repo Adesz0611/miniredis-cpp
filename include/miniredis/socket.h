@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -37,11 +38,16 @@ public:
     /// Returns the number of bytes read, 0 on EOF and -1 on error.
     ssize_t recv(char* buffer, std::size_t length);
 
-    /// Returns false if the peer is gone.
-    bool sendAll(std::string_view data);
+    /// Returns false if the peer is gone, or if @p timeout is given and the data could not
+    /// be handed over within it. Without a timeout it blocks as long as needed.
+    bool sendAll(std::string_view data,
+                 std::optional<std::chrono::milliseconds> timeout = std::nullopt);
 
     /// Signals EOF to the peer while keeping the receive side open.
     void shutdownWrite();
+
+    /// Ends both directions: pending and later calls return at once.
+    void shutdownBoth();
 
     void close();
 
