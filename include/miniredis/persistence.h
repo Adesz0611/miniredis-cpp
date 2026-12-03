@@ -25,8 +25,13 @@ public:
     std::string execute(Store& store) const override;
 
 private:
+    /// Wrapped command.
     std::unique_ptr<Command> inner_;
+
+    /// Line written to the log.
     std::string line_;
+
+    /// Log that is written.
     AppendOnlyLog& log_;
 };
 

@@ -43,15 +43,30 @@ public:
     void stop();
 
 private:
+    /// Accepts clients and hands them to the pool until the server stops.
     void acceptLoop();
 
+    /// Store shared by all clients.
     Store& store_;
+
+    /// Creates the commands.
     const CommandFactory& factory_;
+
+    /// Publish/subscribe broker.
     Broker& broker_;
+
+    /// Listening socket.
     Socket listener_;
+
+    /// Thread running acceptLoop().
     std::thread acceptor_;
+
+    /// Cleared to make the loops end.
     std::atomic<bool> running_{false};
-    ThreadPool pool_;  // last: its tasks read running_, so it must be destroyed first
+
+    /// Serves the connections. Declared last, because its tasks read running_ and it must
+    /// be destroyed first.
+    ThreadPool pool_;
 };
 
 }  // namespace miniredis

@@ -72,12 +72,26 @@ public:
     void rewrite(const Store& store);
 
 private:
+    /// @brief Opens path_ for appending and stores the descriptor in fd_.
+    /// @throws std::system_error if the file cannot be opened.
+    /// @throws std::invalid_argument if the path is a FIFO.
     void openFile();
+
+    /// @brief Writes one entry; on failure the file is cut back to its earlier size.
+    /// @param line Entry without newline.
+    /// @throws std::system_error if writing or fsync fails.
     void append(const std::string& line);
 
+    /// Path of the log file.
     std::string path_;
+
+    /// When to call fsync.
     Sync sync_;
+
+    /// Descriptor of the open log file.
     int fd_ = -1;
+
+    /// Serializes appends, command execution and rewrites.
     std::mutex mutex_;
 };
 

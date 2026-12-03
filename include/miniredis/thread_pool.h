@@ -34,13 +34,25 @@ public:
     void submit(std::function<void()> task);
 
 private:
+    /// Runs queued tasks until the pool stops and the queue is empty.
     void workerLoop();
+
+    /// Tells the workers to stop and waits for them.
     void joinAll();
 
+    /// Worker threads.
     std::vector<std::thread> workers_;
+
+    /// Guards tasks_ and stopping_.
     std::mutex mutex_;
+
+    /// Signals new tasks and shutdown.
     std::condition_variable wakeup_;
+
+    /// Tasks waiting for a worker.
     std::queue<std::function<void()>> tasks_;
+
+    /// Set when the workers should finish.
     bool stopping_ = false;
 };
 

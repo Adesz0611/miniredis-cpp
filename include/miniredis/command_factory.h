@@ -55,7 +55,10 @@ public:
     std::unique_ptr<Command> create(const std::string& line) const;
 
 private:
+    /// Creator functions by upper-case command name.
     std::unordered_map<std::string, Creator> creators_;
+
+    /// Optional wrapper for created commands.
     Decorator decorator_;
 };
 
