@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file
+/// @brief Fixed-size thread pool.
+
 #include <condition_variable>
 #include <cstddef>
 #include <functional>
@@ -10,16 +13,24 @@
 
 namespace miniredis {
 
-/// Fixed-size pool of worker threads running queued tasks in FIFO order.
-/// Tasks must not throw. The destructor runs all queued tasks, then joins the workers.
+/// @brief Fixed-size pool of worker threads running queued tasks in FIFO order.
+///
+/// Tasks must not throw.
 class ThreadPool {
 public:
+    /// @brief Starts the workers.
+    /// @param threads Number of worker threads.
+    /// @throws std::system_error if a thread cannot be started.
     explicit ThreadPool(std::size_t threads);
+
+    /// Runs all queued tasks, then joins the workers.
     ~ThreadPool();
 
     ThreadPool(const ThreadPool&) = delete;
     ThreadPool& operator=(const ThreadPool&) = delete;
 
+    /// @brief Queues a task.
+    /// @param task Function to run on a worker thread.
     void submit(std::function<void()> task);
 
 private:

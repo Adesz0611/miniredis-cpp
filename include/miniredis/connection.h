@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file
+/// @brief One client session.
+
 #include "miniredis/command_factory.h"
 #include "miniredis/connection_state.h"
 #include "miniredis/pubsub.h"
@@ -16,33 +19,60 @@
 
 namespace miniredis {
 
-/// One client session. It runs on a single pool thread, but as a Subscriber it is also
-/// written to by publisher threads, so all writes to the socket are serialized.
-/// Must be owned by a std::shared_ptr.
+/// @brief One client session.
+///
+/// It runs on a single pool thread, but as a Subscriber it is also written to by publisher
+/// threads, so all writes to the socket are serialized. Must be owned by a std::shared_ptr.
 class Connection : public Subscriber, public std::enable_shared_from_this<Connection> {
 public:
+    /// @param socket Connected client socket, owned by the connection.
+    /// @param store Store the commands work on; must outlive the connection.
+    /// @param factory Creates the commands; must outlive the connection.
+    /// @param broker Publish/subscribe broker; must outlive the connection.
     Connection(Socket socket, Store& store, const CommandFactory& factory, Broker& broker);
 
-    /// Handles the client until it disconnects or @p running becomes false.
+    /// @brief Handles the client until it disconnects or the server stops.
+    /// @param running The loop ends when this becomes false.
     void serve(const std::atomic<bool>& running);
 
+    /// @brief Writes "message <channel> <text>" to the client.
+    /// @param channel Channel the message was published on.
+    /// @param message Text of the message.
     void onMessage(const std::string& channel, const std::string& message) override;
 
-    // Operations used by the connection states. They are called from the serving thread.
-
-    /// Sends one reply line. Returns false if the client is gone.
+    /// @brief Sends one reply line.
+    /// @param line Reply without newline.
+    /// @return False if the client is gone.
     bool reply(const std::string& line);
 
-    /// Runs a regular command and returns the reply text (an ERR line for invalid input).
+    /// @brief Runs a regular command.
+    /// @param line Protocol line without newline.
+    /// @return The reply text; an "ERR ..." line for invalid input or a failed log write.
     std::string execute(const std::string& line);
 
-    /// Subscribes and sends the acknowledgement; the ack is always sent before any message.
+    /// @brief Subscribes to a channel and sends the acknowledgement.
+    ///
+    /// The acknowledgement is always sent before any message of that channel.
+    ///
+    /// @param channel Channel name.
+    /// @return False if the client is gone.
     bool subscribe(const std::string& channel);
+
+    /// @brief Unsubscribes from a channel and sends the acknowledgement.
+    /// @param channel Channel name.
+    /// @return False if the client is gone.
     bool unsubscribe(const std::string& channel);
 
+    /// @brief Lists the current subscriptions.
+    /// @return Channel names in alphabetical order.
     std::vector<std::string> subscribedChannels() const;
+
+    /// @brief Counts the current subscriptions.
+    /// @return Number of subscribed channels.
     std::size_t subscriptionCount() const { return channels_.size(); }
 
+    /// @brief Changes how the following lines are interpreted.
+    /// @param state New state; must outlive the connection.
     void setState(const ConnectionState& state) { state_ = &state; }
 
 private:

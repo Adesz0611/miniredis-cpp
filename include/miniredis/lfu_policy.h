@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file
+/// @brief Least-frequently-used eviction.
+
 #include "miniredis/eviction_policy.h"
 
 #include <cstdint>
@@ -10,7 +13,7 @@
 
 namespace miniredis {
 
-/// Evicts the least frequently used key; ties are broken by evicting the oldest access.
+/// @brief Evicts the least frequently used key; ties are broken by evicting the oldest access.
 class LfuPolicy : public EvictionPolicy {
 public:
     void onInsert(const std::string& key) override;
