@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file
+/// @brief Thread-safe key-value storage.
+
 #include "miniredis/clock.h"
 #include "miniredis/eviction_policy.h"
 
@@ -14,48 +17,84 @@
 
 namespace miniredis {
 
-/// Thread-safe in-memory key-value storage with optional per-key expiry.
+/// @brief Thread-safe in-memory key-value storage with optional per-key expiry.
 class Store {
 public:
-    /// The clock must outlive the store.
+    /// @brief Creates a store without a key limit.
+    /// @param clock Time source; must outlive the store.
     explicit Store(const Clock& clock = SystemClock::instance());
 
-    /// Store holding at most @p capacity keys (0 means unlimited). When it is full, the
-    /// policy picks the key to evict. A non-zero capacity requires a policy.
+    /// @brief Creates a store holding a limited number of keys.
+    ///
+    /// When it is full, the policy picks the key to evict.
+    ///
+    /// @param capacity Maximum number of keys, 0 means unlimited.
+    /// @param policy Eviction policy; required if @p capacity is not zero.
+    /// @param clock Time source; must outlive the store.
+    /// @throws std::invalid_argument if there is a limit but no policy.
     Store(std::size_t capacity, std::unique_ptr<EvictionPolicy> policy,
           const Clock& clock = SystemClock::instance());
 
-    /// Overwrites the value and clears any expiry on the key.
+    /// @brief Writes a key and clears any expiry on it.
+    /// @param key Key to write.
+    /// @param value New value.
     void set(const std::string& key, std::string value);
+
+    /// @brief Reads a key.
+    /// @param key Key to read.
+    /// @return The value, or std::nullopt if the key is missing or expired.
     std::optional<std::string> get(const std::string& key) const;
 
-    /// Returns true if the key existed.
+    /// @brief Removes a key.
+    /// @param key Key to remove.
+    /// @return True if a live key was removed.
     bool del(const std::string& key);
 
-    /// Makes the key expire after @p ttl. Returns false if the key does not exist.
+    /// @brief Makes a key expire.
+    /// @param key Key to change.
+    /// @param ttl Time from now until the key expires.
+    /// @return False if the key does not exist.
     bool expire(const std::string& key, std::chrono::milliseconds ttl);
 
+    /// @brief Result of ttl().
     struct TtlInfo {
+        /// True if the key is present and not expired.
         bool exists = false;
-        std::optional<std::chrono::milliseconds> remaining;  // empty if the key never expires
+
+        /// Time left; empty if the key never expires.
+        std::optional<std::chrono::milliseconds> remaining;
     };
 
+    /// @brief Queries the expiry of a key.
+    ///
     /// Does not count as an access for the eviction policy.
+    ///
+    /// @param key Key to query.
+    /// @return Whether the key exists and how long it has left.
     TtlInfo ttl(const std::string& key) const;
 
-    /// Drops all expired keys and returns how many were removed.
+    /// @brief Drops all expired keys.
+    /// @return Number of removed keys.
     std::size_t removeExpired();
 
+    /// @brief One key in a snapshot.
     struct SnapshotItem {
+        /// The key.
         std::string key;
+
+        /// Its value.
         std::string value;
-        std::optional<std::chrono::milliseconds> ttl;  // time left, if the key expires
+
+        /// Time left; empty if the key never expires.
+        std::optional<std::chrono::milliseconds> ttl;
     };
 
-    /// Consistent copy of all live keys, in unspecified order.
+    /// @brief Takes a consistent copy of all live keys.
+    /// @return The keys in unspecified order.
     std::vector<SnapshotItem> snapshot() const;
 
-    /// Number of live (not expired) keys.
+    /// @brief Counts the live keys.
+    /// @return Number of keys that are not expired.
     std::size_t size() const;
 
 private:

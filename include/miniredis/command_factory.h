@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file
+/// @brief Creation of commands from protocol lines.
+
 #include "miniredis/command.h"
 
 #include <functional>
@@ -11,14 +14,18 @@
 
 namespace miniredis {
 
+/// @brief A protocol line that is not a valid command.
 class ParseError : public std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
-/// Builds Command objects from protocol lines such as "SET key value".
+/// @brief Builds Command objects from protocol lines such as "SET key value".
 class CommandFactory {
 public:
+    /// Words of a protocol line.
     using Args = std::vector<std::string>;
+
+    /// Builds a command from the words after its name; throws ParseError if they are invalid.
     using Creator = std::function<std::unique_ptr<Command>(const Args& args)>;
 
     /// Receives the words of the line (name first) and the created command, and returns the
@@ -29,13 +36,22 @@ public:
     /// Registers the built-in commands.
     CommandFactory();
 
-    /// Adds or replaces a command. The name is case-insensitive.
+    /// @brief Adds or replaces a command.
+    /// @param name Command name, case-insensitive.
+    /// @param creator Function that builds the command.
     void registerCommand(const std::string& name, Creator creator);
 
-    /// Applied to every command that is created afterwards. Set it before serving requests.
+    /// @brief Sets the wrapper applied to every command created afterwards.
+    ///
+    /// Set it before serving requests.
+    ///
+    /// @param decorator Wrapper function.
     void setDecorator(Decorator decorator);
 
-    /// Throws ParseError for empty lines, unknown commands and wrong argument counts.
+    /// @brief Parses one protocol line.
+    /// @param line Line without newline.
+    /// @return The command, passed through the decorator if one is set.
+    /// @throws ParseError for empty lines, unknown commands and invalid arguments.
     std::unique_ptr<Command> create(const std::string& line) const;
 
 private:

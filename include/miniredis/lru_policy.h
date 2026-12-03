@@ -1,5 +1,8 @@
 #pragma once
 
+/// @file
+/// @brief Least-recently-used eviction.
+
 #include "miniredis/eviction_policy.h"
 
 #include <list>
@@ -8,7 +11,7 @@
 
 namespace miniredis {
 
-/// Evicts the least recently used key.
+/// @brief Evicts the least recently used key.
 class LruPolicy : public EvictionPolicy {
 public:
     void onInsert(const std::string& key) override;
