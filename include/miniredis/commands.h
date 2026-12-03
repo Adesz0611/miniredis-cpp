@@ -22,7 +22,9 @@ public:
     std::string execute(Store& store) const override;
 
 private:
+    /// Key the command works on.
     std::string key_;
+    /// Value to store.
     std::string value_;
 };
 
@@ -34,6 +36,7 @@ public:
     std::string execute(Store& store) const override;
 
 private:
+    /// Key the command works on.
     std::string key_;
 };
 
@@ -45,6 +48,7 @@ public:
     std::string execute(Store& store) const override;
 
 private:
+    /// Key the command works on.
     std::string key_;
 };
 
@@ -57,7 +61,9 @@ public:
     std::string execute(Store& store) const override;
 
 private:
+    /// Key the command works on.
     std::string key_;
+    /// Time until the key expires.
     std::chrono::seconds ttl_;
 };
 
@@ -70,6 +76,7 @@ public:
     std::string execute(Store& store) const override;
 
 private:
+    /// Key the command works on.
     std::string key_;
 };
 
@@ -83,8 +90,11 @@ public:
     std::string execute(Store&) const override;
 
 private:
+    /// Broker that delivers the message.
     Broker& broker_;
+    /// Channel to publish on.
     std::string channel_;
+    /// Text of the message.
     std::string message_;
 };
 

@@ -98,19 +98,40 @@ public:
     std::size_t size() const;
 
 private:
+    /// Stored data of one key.
     struct Entry {
+        /// The value.
         std::string value;
+
+        /// Expiry time; empty if the key never expires.
         std::optional<Clock::TimePoint> expiresAt;
     };
 
+    /// @brief Checks the expiry of an entry.
+    /// @param entry Entry to check.
+    /// @return True if its time has passed.
     bool isExpired(const Entry& entry) const;
+
+    /// @brief Drops all expired keys; the caller holds mutex_.
+    /// @return Number of removed keys.
     std::size_t removeExpiredLocked();
+
+    /// Evicts keys until a new one fits; the caller holds mutex_.
     void makeRoom();
 
+    /// Time source.
     const Clock& clock_;
+
+    /// Maximum number of keys, 0 means unlimited.
     std::size_t capacity_ = 0;
+
+    /// Chooses the keys to evict; may be empty.
     std::unique_ptr<EvictionPolicy> policy_;
+
+    /// Guards data_ and policy_.
     mutable std::mutex mutex_;
+
+    /// Entries by key.
     std::unordered_map<std::string, Entry> data_;
 };
 

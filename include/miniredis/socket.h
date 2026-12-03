@@ -98,6 +98,7 @@ public:
     void close();
 
 private:
+    /// Owned descriptor, -1 if none.
     int fd_ = -1;
 };
 

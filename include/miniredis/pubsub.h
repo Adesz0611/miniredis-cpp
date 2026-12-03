@@ -58,9 +58,13 @@ public:
     std::size_t subscriberCount(const std::string& channel) const;
 
 private:
+    /// Subscribers of one channel.
     using Subscribers = std::vector<std::weak_ptr<Subscriber>>;
 
+    /// Guards channels_.
     mutable std::mutex mutex_;
+
+    /// Subscribers by channel name.
     std::unordered_map<std::string, Subscribers> channels_;
 };
 

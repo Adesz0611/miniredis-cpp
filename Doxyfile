@@ -1,7 +1,7 @@
 PROJECT_NAME           = "miniredis"
 PROJECT_BRIEF          = "Multithreaded in-memory key-value server"
 OUTPUT_DIRECTORY       = docs
-INPUT                  = include src README.md
+INPUT                  = include src tests/manual_clock.h tests/temp_dir.h tests/test_client.h README.md
 FILE_PATTERNS          = *.h *.cpp *.md
 RECURSIVE              = YES
 USE_MDFILE_AS_MAINPAGE = README.md
@@ -11,3 +11,4 @@ GENERATE_HTML          = YES
 HTML_OUTPUT            = html
 WARN_IF_UNDOCUMENTED   = YES
 WARN_NO_PARAMDOC       = YES
+EXTRACT_PRIVATE        = YES

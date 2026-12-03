@@ -76,22 +76,51 @@ public:
     void setState(const ConnectionState& state) { state_ = &state; }
 
 private:
+    /// @brief Receives data and processes it line by line.
+    /// @param running The loop ends when this becomes false.
     void readLoop(const std::atomic<bool>& running);
+
+    /// @brief Processes one line.
+    /// @param line Line without newline.
+    /// @return False if the connection should be closed.
     bool handleLine(const std::string& line);
 
-    /// Sends a line; the caller holds writeMutex_. A client that cannot take it is dropped.
+    /// @brief Sends a line while the caller holds writeMutex_.
+    ///
+    /// A client that cannot take it is dropped.
+    ///
+    /// @param line Line without newline.
+    /// @return False if the line could not be sent.
     bool sendLocked(const std::string& line);
 
-    /// Sends a final error, then reads and discards what the client still sends. Closing with
-    /// unread data would make TCP reset the connection and the client could lose the error.
+    /// @brief Sends a final error, then reads and discards what the client still sends.
+    ///
+    /// Closing with unread data would make TCP reset the connection and the client could lose
+    /// the error.
+    ///
+    /// @param message Error line without newline.
+    /// @param running Discarding stops when this becomes false.
     void reject(const std::string& message, const std::atomic<bool>& running);
 
+    /// Client socket.
     Socket socket_;
+
+    /// Store the commands work on.
     Store& store_;
+
+    /// Creates the commands.
     const CommandFactory& factory_;
+
+    /// Publish/subscribe broker.
     Broker& broker_;
+
+    /// Interprets the received lines.
     const ConnectionState* state_ = &normalState();
+
+    /// Channels this client is subscribed to.
     std::set<std::string> channels_;
+
+    /// Serializes writes to the socket.
     std::mutex writeMutex_;
 };
 

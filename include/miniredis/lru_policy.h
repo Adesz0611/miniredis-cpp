@@ -20,7 +20,10 @@ public:
     std::optional<std::string> victim() const override;
 
 private:
-    std::list<std::string> order_;  // most recently used first
+    /// Keys, most recently used first.
+    std::list<std::string> order_;
+
+    /// Position of each key in order_.
     std::unordered_map<std::string, std::list<std::string>::iterator> position_;
 };
 
